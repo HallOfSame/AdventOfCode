@@ -15,7 +15,9 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            var leastCommonThree = InitialState.ContainerIds.GroupBy(x => x).OrderBy(g => g.Count()).Select(g => g.Key).Take(3);
+
+            return Task.FromResult(leastCommonThree.Aggregate(1, (curr, next) => curr * next).ToString());
         }
 
         protected override Task<Input> LoadInputState(string puzzleInput)
