@@ -9,17 +9,16 @@ namespace Helpers.FileReaders;
 
 public class GridFileReader
 {
-    public async Task<List<CoordinateWithCharacter>> ReadInputFromFile()
+    public static async Task<List<CoordinateWithCharacter>> ReadInputFromFile()
     {
         await using var file = File.OpenRead("PuzzleInput.txt");
         using var reader = new StreamReader(file);
 
         var strings = new List<string>();
 
-        while (!reader.EndOfStream)
+        string? nextLine;
+        while ((nextLine = await reader.ReadLineAsync()) is not null)
         {
-            var nextLine = await reader.ReadLineAsync();
-
             strings.Add(nextLine);
         }
 
@@ -41,7 +40,7 @@ public class GridFileReader
         return outputs;
     }
 
-    public async Task<List<CoordinateWithCharacter>> ReadFromString(string input)
+    public static async Task<List<CoordinateWithCharacter>> ReadFromString(string input)
     {
         // TODO database only gives \n I guess?
         var strings = input.Split('\n').ToList();
@@ -71,18 +70,12 @@ public class GridFileReader
     }
 }
 
-public class CoordinateWithCharacter : ObjectWithCoordinateEquality
+public class CoordinateWithCharacter(Coordinate coordinate) : ObjectWithCoordinateEquality(coordinate)
 {
     public char Value { get; set; }
-
-    public CoordinateWithCharacter(Coordinate coordinate) : base(coordinate)
-    {
-    }
 }
 
-public class CoordinateWithValue<T> : ObjectWithCoordinateEquality
+public class CoordinateWithValue<T>(Coordinate coordinate) : ObjectWithCoordinateEquality(coordinate)
 {
-    public T Value { get; set; }
-
-    public CoordinateWithValue(Coordinate coordinate) : base(coordinate) {}
+    public required T Value { get; set; }
 }

@@ -51,11 +51,11 @@ namespace Helpers.Structure
             }
         }
 
-        public async Task LoadInput(string puzzleInput, PuzzleInputType inputType)
+        public async Task LoadInput(string puzzleInput)
         {
             try
             {
-                initialState = await LoadInputState(puzzleInput, inputType);
+                initialState = await LoadInputState(puzzleInput);
             }
             catch (Exception ex)
             {
@@ -65,7 +65,7 @@ namespace Helpers.Structure
 
         public abstract PuzzleInfo Info { get; }
 
-        protected abstract Task<TExecutionState> LoadInputState(string puzzleInput, PuzzleInputType inputType);
+        protected abstract Task<TExecutionState> LoadInputState(string puzzleInput);
         protected abstract Task<string> ExecutePuzzlePartOne();
         protected abstract Task<string> ExecutePuzzlePartTwo();
     }

@@ -103,9 +103,7 @@ namespace Helpers.Structure
             return result.Result!;
         }
 
-        protected sealed override async Task<TExecutionState> LoadInputState(
-            string puzzleInput,
-            PuzzleInputType inputType)
+        protected sealed override async Task<TExecutionState> LoadInputState(string puzzleInput)
         {
             var state = await LoadInitialState(puzzleInput);
             CurrentState = stateCopier.Copy(state);

@@ -29,10 +29,9 @@ namespace Helpers.Maps
 
         #region Instance Methods
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(null,
-                                obj))
+            if (obj is null)
             {
                 return false;
             }

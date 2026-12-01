@@ -15,18 +15,19 @@ namespace Helpers.Extensions
 
         public static void Draw<T>(this T[,] array,
                                    Func<T, string> getDisplayText,
-                                   string title = null)
+                                   string? title = null)
         {
             var borderLength = array.GetLength(0);
 
             var stringBuilder = new StringBuilder();
 
+#pragma warning disable CS8321 // Local function is declared but never used
             void DrawBorder()
             {
-                stringBuilder.AppendLine(new string(Enumerable.Repeat('-',
-                                                                      borderLength)
-                                                              .ToArray()));
+                stringBuilder.AppendLine(new string([.. Enumerable.Repeat('-',
+                                                                      borderLength)]));
             }
+#pragma warning restore CS8321 // Local function is declared but never used
 
             //DrawBorder();
 

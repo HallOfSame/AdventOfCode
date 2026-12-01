@@ -38,5 +38,5 @@ public interface IPuzzle
     /// Loads the puzzle input as a string.
     /// I think this will be safe to assume, basically every puzzle is a (possibly multiline) string at the end of the day.
     /// </summary>
-    Task LoadInput(string puzzleInput, PuzzleInputType inputType);
+    Task LoadInput(string puzzleInput);
 }

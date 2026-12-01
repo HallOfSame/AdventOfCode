@@ -9,8 +9,8 @@ public class PuzzleInput
     public int Year { get; set; }
     public int Day { get; set; }
     public PuzzleInputType InputType { get; set; }
-    public string Name { get; set; }
-    public string Input { get; set; }
+    public required string Name { get; set; }
+    public required string Input { get; set; }
 }
 
 public enum PuzzleInputType

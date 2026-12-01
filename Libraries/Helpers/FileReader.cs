@@ -15,10 +15,9 @@ namespace Helpers
 
             var outputs = new List<TOutput>();
 
-            while (!reader.EndOfStream)
+            string? nextLine;
+            while ((nextLine = await reader.ReadLineAsync()) is not null)
             {
-                var nextLine = await reader.ReadLineAsync();
-
                 var output = ProcessLineOfFile(nextLine);
 
                 outputs.Add(output);

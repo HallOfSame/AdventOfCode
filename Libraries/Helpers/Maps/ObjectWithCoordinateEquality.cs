@@ -1,28 +1,23 @@
 ﻿namespace Helpers.Maps
 {
-    public class ObjectWithCoordinateEquality
+    public class ObjectWithCoordinateEquality(Coordinate coordinate)
     {
-        #region Constructors
 
-        public ObjectWithCoordinateEquality(Coordinate coordinate)
-        {
-            Coordinate = coordinate;
-        }
+        #region Constructors
 
         #endregion
 
         #region Instance Properties
 
-        public Coordinate Coordinate { get; set; }
+        public Coordinate Coordinate { get; set; } = coordinate;
 
         #endregion
 
         #region Instance Methods
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(null,
-                                obj))
+            if (obj is null)
             {
                 return false;
             }
