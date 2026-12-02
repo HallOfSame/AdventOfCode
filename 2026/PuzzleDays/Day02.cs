@@ -1,4 +1,5 @@
 ﻿using Helpers.Structure;
+using System.Text;
 
 namespace PuzzleDays
 {
@@ -8,21 +9,48 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartOne()
         {
-            var currentPosition = 'r';
-            var totalDistance = 0;
+            
 
-            foreach(var nextMove in InitialState.Program)
-            {
-                totalDistance += CalculateDistance(currentPosition, nextMove);
-                currentPosition = nextMove;
-            }
-
-            return Task.FromResult(totalDistance.ToString());
+            return Task.FromResult(CalculateProgramDistance(InitialState.Program).ToString());
         }
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            // Make a dictionary of the waypoint counts
+            var programDictionary = InitialState.Program.GroupBy(x => x).ToDictionary(x => x.Key, x => x.Count());
+
+            List<char> waypointOptions = ['r', 'o', 'y', 'g', 'b', 'v'];
+            // Make a dictionary of each waypoint and an ordered list of the distance to any other waypoint
+            var distanceMap = waypointOptions.ToDictionary(x => x, x => waypointOptions.Select(w => new
+            {
+                Destination = w,
+                Distance = CalculateDistance(x, w)
+            }).OrderByDescending(x => x.Distance));
+
+
+            // I'm pretty sure the answer boils down to "put all the colors in order, making sure the transition move is as far as you could make it"
+            var newProgram = new StringBuilder();
+
+            // We start on red so we always want to start with reds
+            var nextTarget = 'r';
+
+            while(true)
+            {
+                // Append as many same moves as we have
+                newProgram.Append(nextTarget, programDictionary.GetValueOrDefault(nextTarget, 0));
+                programDictionary.Remove(nextTarget);
+                
+                if (programDictionary.Count <= 0)
+                {
+                    break;
+                }
+
+                // Find the next best option
+                // Distance map is ordered so First gives us the one furthest away
+                nextTarget = distanceMap[nextTarget].First(otherWaypoint => programDictionary.ContainsKey(otherWaypoint.Destination)).Destination;
+            }
+
+            return Task.FromResult(CalculateProgramDistance([..newProgram.ToString().ToCharArray()]).ToString());
         }
 
         protected override Task<Input> LoadInputState(string puzzleInput)
@@ -31,6 +59,20 @@ namespace PuzzleDays
         }
 
         public record Input(List<char> Program);
+
+        private static int CalculateProgramDistance(List<char> program)
+        {
+            var currentPosition = 'r';
+            var totalDistance = 0;
+
+            foreach (var nextMove in program)
+            {
+                totalDistance += CalculateDistance(currentPosition, nextMove);
+                currentPosition = nextMove;
+            }
+
+            return totalDistance;
+        }
 
         private static int CalculateDistance(char current, char destination)
         {
