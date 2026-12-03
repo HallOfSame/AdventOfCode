@@ -51,7 +51,6 @@ namespace PuzzleDays
             for (var size = 1; ; size++)
             {
                 // Starting with a normal square
-                var possibleSquares = new List<List<Coordinate>>();
                 List<Coordinate> corners = [start, start.GetDirection(Direction.East, size), start.GetDirection(Direction.South, size), start.GetDirection(Direction.SouthEast, size)];
 
                 if (corners.Any(c => c.X > maxX || c.Y > maxY))
@@ -60,17 +59,23 @@ namespace PuzzleDays
                     break;
                 }
 
-                possibleSquares.Add(corners);
-
-                // Calculate all the rotated options, if size is 4 we need to check 1-3 moves
-                for(var i = 1; i < size; i++)
+                if (corners.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
                 {
-                    possibleSquares.Add([corners[0].GetDirection(Direction.East, i), corners[1].GetDirection(Direction.South, i), corners[2].GetDirection(Direction.North, i), corners[3].GetDirection(Direction.West, i)]);
+                    squareCount += 1;
                 }
 
-                foreach(var possible in possibleSquares)
+                // Calculate all the rotated options, if size is 4 we need to check 1-3 moves
+                for (var i = 1; i < size; i++)
                 {
-                    if (possible.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
+                    List<Coordinate> toCheck = [corners[0].GetDirection(Direction.East, i), corners[1].GetDirection(Direction.South, i), corners[2].GetDirection(Direction.North, i), corners[3].GetDirection(Direction.West, i)];
+
+                    if (toCheck.Any(c => c.X > maxX || c.X < 0 || c.Y > maxY || c.Y < 0))
+                    {
+                        // Further checks are outside the map
+                        break;
+                    }
+
+                    if (toCheck.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
                     {
                         squareCount += 1;
                     }
