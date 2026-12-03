@@ -1,0 +1,64 @@
+﻿using Helpers.FileReaders;
+using Helpers.Maps;
+using Helpers.Structure;
+
+namespace PuzzleDays
+{
+    public class Day03 : SingleExecutionPuzzle<Day03.Input>
+    {
+        public override PuzzleInfo Info => new(2026, 3, "Foggy Forest");
+
+        protected override Task<string> ExecutePuzzlePartOne()
+        {
+            var totalCount = 0;
+            var xMax = (int)InitialState.ForestMap.Max(x => x.Key.X);
+            var yMax = (int)InitialState.ForestMap.Max(x => x.Key.Y);
+
+            foreach(var tree in InitialState.ForestMap.Where(x => x.Value == '#'))
+            {
+                totalCount += CountSquares(tree.Key, xMax, yMax);
+            }
+
+            return Task.FromResult(totalCount.ToString());
+        }
+
+        protected override Task<string> ExecutePuzzlePartTwo()
+        {
+            throw new NotImplementedException();
+        }
+
+        protected override async Task<Input> LoadInputState(string puzzleInput)
+        {
+            var map = await GridFileReader.ReadFromString(puzzleInput);
+
+            return new Input(map.ToDictionary(x => x.Coordinate, x => x.Value));
+        }
+
+        private int CountSquares(Coordinate start, int maxX, int maxY)
+        {
+            // From start, find possible squares from size = 1 until we break the bounds of the map
+            // Only check as if start is the top left corner of the square, valid because we check every coordinate
+            var squareCount = 0;
+
+            for(var size = 1; ; size++)
+            {
+                List<Coordinate> otherCorners = [start.GetDirection(Direction.East, size), start.GetDirection(Direction.South, size), start.GetDirection(Direction.SouthEast, size)];
+
+                if (otherCorners.Any(c => c.X > maxX || c.Y > maxY))
+                {
+                    // Further checks are outside the map
+                    break;
+                }
+
+                if (otherCorners.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
+                {
+                    squareCount += 1;
+                }
+            }
+
+            return squareCount;
+        }
+
+        public record Input(Dictionary<Coordinate, char> ForestMap);
+    }
+}
