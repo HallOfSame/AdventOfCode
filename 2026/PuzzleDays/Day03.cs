@@ -1,4 +1,5 @@
-﻿using Helpers.FileReaders;
+﻿using Helpers.Extensions;
+using Helpers.FileReaders;
 using Helpers.Maps;
 using Helpers.Structure;
 
@@ -25,12 +26,12 @@ namespace PuzzleDays
         protected override Task<string> ExecutePuzzlePartTwo()
         {
             var totalCount = 0;
-            var xMax = (int)InitialState.ForestMap.Max(x => x.Key.X);
-            var yMax = (int)InitialState.ForestMap.Max(x => x.Key.Y);
 
-            foreach (var coordinate in InitialState.ForestMap.Keys)
+            var trees = InitialState.ForestMap.Where(x => x.Value == '#').ToList();
+
+            foreach (var treePair in trees.Combinations(2))
             {
-                totalCount += CountSquaresIncludingRotated(coordinate, xMax, yMax);
+                totalCount += CountSquaresIncludingRotated(treePair[0].Key, treePair[1].Key);
             }
 
             return Task.FromResult(totalCount.ToString());
@@ -43,46 +44,41 @@ namespace PuzzleDays
             return new Input(map.ToDictionary(x => x.Coordinate, x => x.Value));
         }
 
-        private int CountSquaresIncludingRotated(Coordinate start, int maxX, int maxY)
+        private int CountSquaresIncludingRotated(Coordinate firstCorner, Coordinate secondCorner)
         {
-            // For each coordinate use it as the starting point to check for a normal or rotated square
-            var squareCount = 0;
+            // To make sure we don't duplicate we always pick the top line of a square to start so:
+                // firstCorner should be to the left of secondCorner
+                // They should not be directly on top of eachother
+                // The second.Y - first.Y should be negative (first is higher)
 
-            for (var size = 1; ; size++)
+            if (firstCorner.X > secondCorner.X)
             {
-                // Starting with a normal square
-                List<Coordinate> corners = [start, start.GetDirection(Direction.East, size), start.GetDirection(Direction.South, size), start.GetDirection(Direction.SouthEast, size)];
-
-                if (corners.Any(c => c.X > maxX || c.Y > maxY))
-                {
-                    // Further checks are outside the map
-                    break;
-                }
-
-                if (corners.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
-                {
-                    squareCount += 1;
-                }
-
-                // Calculate all the rotated options, if size is 4 we need to check 1-3 moves
-                for (var i = 1; i < size; i++)
-                {
-                    List<Coordinate> toCheck = [corners[0].GetDirection(Direction.East, i), corners[1].GetDirection(Direction.South, i), corners[2].GetDirection(Direction.North, i), corners[3].GetDirection(Direction.West, i)];
-
-                    if (toCheck.Any(c => c.X > maxX || c.X < 0 || c.Y > maxY || c.Y < 0))
-                    {
-                        // Further checks are outside the map
-                        break;
-                    }
-
-                    if (toCheck.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
-                    {
-                        squareCount += 1;
-                    }
-                }
+                (firstCorner, secondCorner) = (secondCorner, firstCorner);
             }
 
-            return squareCount;
+            var dx = secondCorner.X - firstCorner.X;
+            var dy = secondCorner.Y - firstCorner.Y;
+
+            // Make sure the slop matches which side we want to start with
+            if (dx == 0 || dy > 0)
+            {
+                return 0;
+            }
+
+            // Rotate that vector, and we can calculate what the other corners would be
+            var moveX = dy;
+            var moveY = -dx;
+
+            var testCorner =  new Coordinate(secondCorner.X + moveX, secondCorner.Y + moveY);
+
+            if (InitialState.ForestMap.GetValueOrDefault(testCorner, '.') != '#')
+            {
+                return 0;
+            }
+
+            testCorner = new Coordinate(firstCorner.X + moveX, firstCorner.Y + moveY);
+
+            return InitialState.ForestMap.GetValueOrDefault(testCorner, '.') != '#' ? 0 : 1;
         }
 
         private int CountSquares(Coordinate start, int maxX, int maxY)
