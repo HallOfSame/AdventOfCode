@@ -24,7 +24,16 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            var totalCount = 0;
+            var xMax = (int)InitialState.ForestMap.Max(x => x.Key.X);
+            var yMax = (int)InitialState.ForestMap.Max(x => x.Key.Y);
+
+            foreach (var coordinate in InitialState.ForestMap.Keys)
+            {
+                totalCount += CountSquaresIncludingRotated(coordinate, xMax, yMax);
+            }
+
+            return Task.FromResult(totalCount.ToString());
         }
 
         protected override async Task<Input> LoadInputState(string puzzleInput)
@@ -32,6 +41,43 @@ namespace PuzzleDays
             var map = await GridFileReader.ReadFromString(puzzleInput);
 
             return new Input(map.ToDictionary(x => x.Coordinate, x => x.Value));
+        }
+
+        private int CountSquaresIncludingRotated(Coordinate start, int maxX, int maxY)
+        {
+            // For each coordinate use it as the starting point to check for a normal or rotated square
+            var squareCount = 0;
+
+            for (var size = 1; ; size++)
+            {
+                // Starting with a normal square
+                var possibleSquares = new List<List<Coordinate>>();
+                List<Coordinate> corners = [start, start.GetDirection(Direction.East, size), start.GetDirection(Direction.South, size), start.GetDirection(Direction.SouthEast, size)];
+
+                if (corners.Any(c => c.X > maxX || c.Y > maxY))
+                {
+                    // Further checks are outside the map
+                    break;
+                }
+
+                possibleSquares.Add(corners);
+
+                // Calculate all the rotated options, if size is 4 we need to check 1-3 moves
+                for(var i = 1; i < size; i++)
+                {
+                    possibleSquares.Add([corners[0].GetDirection(Direction.East, i), corners[1].GetDirection(Direction.South, i), corners[2].GetDirection(Direction.North, i), corners[3].GetDirection(Direction.West, i)]);
+                }
+
+                foreach(var possible in possibleSquares)
+                {
+                    if (possible.All(c => InitialState.ForestMap.GetValueOrDefault(c, '.') == '#'))
+                    {
+                        squareCount += 1;
+                    }
+                }
+            }
+
+            return squareCount;
         }
 
         private int CountSquares(Coordinate start, int maxX, int maxY)
