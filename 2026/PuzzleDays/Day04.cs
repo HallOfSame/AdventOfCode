@@ -1,4 +1,5 @@
-﻿using Helpers.Logging;
+﻿using System.Text;
+using Helpers.Logging;
 using Helpers.Structure;
 
 namespace PuzzleDays
@@ -33,9 +34,28 @@ namespace PuzzleDays
             return Task.FromResult(total.ToString());
         }
 
-        protected override async Task<string> ExecutePuzzlePartTwo()
+        protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            var megaBarcodeSb = new StringBuilder();
+
+            InitialState.DamagedBarcodes.ForEach(b => megaBarcodeSb.Append(b));
+
+            var megaBarcode = megaBarcodeSb.ToString();
+
+            for (var instructionLength = 1; instructionLength <= megaBarcode.Length; instructionLength++)
+            {
+                var (valid, actualInstruction) =
+                    CanProduceBarcode(instructionLength, megaBarcode, megaBarcode[..instructionLength]);
+
+                if (!valid)
+                {
+                    continue;
+                }
+
+                return Task.FromResult(instructionLength.ToString());
+            }
+
+            throw new Exception("Did not find a solution");
         }
 
         private (bool, string) CanProduceBarcode(int instructionLength, string barcode, string instruction)
