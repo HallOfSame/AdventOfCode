@@ -18,7 +18,33 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            var visited = new HashSet<string>();
+            var allValues = new HashSet<int>();
+            var valuesToTry = CalculatePressForEachButton(new MachineState(0), visited);
+            allValues.UnionWith(valuesToTry);
+
+            while (true)
+            {
+                var newValues = new HashSet<int>();
+
+                foreach (var startingDisplay in valuesToTry)
+                {
+                    var afterPress = CalculatePressForEachButton(new MachineState(startingDisplay), visited);
+                    afterPress.ExceptWith(valuesToTry);
+                    newValues.UnionWith(afterPress);
+                }
+
+                if (newValues.Count == 0)
+                {
+                    break;
+                }
+
+                allValues.UnionWith(newValues);
+                valuesToTry = newValues;
+            }
+
+            return Task.FromResult(allValues.Sum()
+                                       .ToString());
         }
 
         private HashSet<int> CalculateFinalValues(int remainingPresses, MachineState currentDisplay)
@@ -39,6 +65,34 @@ namespace PuzzleDays
             }
 
             return allValues;
+        }
+
+        private HashSet<int> CalculatePressForEachButton(MachineState startingDisplay, HashSet<string> visited)
+        {
+            var resultingValues = new HashSet<int>();
+
+            foreach (var button in InitialState.Buttons)
+            {
+                // Make sure we haven't already tried pressing this button with this starting value
+                var stateCode = $"{startingDisplay.DisplayValue}|B{InitialState.Buttons.IndexOf(button)}";
+
+                if (!visited.Add(stateCode))
+                {
+                    continue;
+                }
+
+                var newDisplay = Machine.PressButton(button, startingDisplay);
+
+                if (newDisplay.DisplayValue > 9999)
+                {
+                    // Over 4 digits, the button does nothing
+                    continue;
+                }
+
+                resultingValues.Add(newDisplay.DisplayValue);
+            }
+
+            return resultingValues;
         }
 
         protected override Task<Input> LoadInputState(string puzzleInput)
@@ -85,7 +139,7 @@ namespace PuzzleDays
 
         private record MachineState(int DisplayValue);
 
-        private class Machine
+        private static class Machine
         {
             public static MachineState PressButton(Button button, MachineState initialState)
             {
@@ -131,6 +185,7 @@ namespace PuzzleDays
         {
             public override int UpdateDisplay(int currentDisplay)
             {
+                // The extension method doesn't handle 0 the way we want it to
                 if (currentDisplay == 0 && fromValue == 0)
                 {
                     return toValue;
