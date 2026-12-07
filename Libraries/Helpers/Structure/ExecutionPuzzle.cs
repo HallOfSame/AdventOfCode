@@ -64,9 +64,8 @@ namespace Helpers.Structure
         }
 
         public abstract PuzzleInfo Info { get; }
-
-        protected abstract Task<TExecutionState> LoadInputState(string puzzleInput);
         protected abstract Task<string> ExecutePuzzlePartOne();
         protected abstract Task<string> ExecutePuzzlePartTwo();
+        protected abstract Task<TExecutionState> LoadInputState(string puzzleInput);
     }
 }
