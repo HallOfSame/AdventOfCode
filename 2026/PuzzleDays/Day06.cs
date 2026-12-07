@@ -130,9 +130,9 @@ namespace PuzzleDays
             if (!inRightOrientation)
             {
                 // Try flipping along the X line
-                currentOne = FlipOnX(currentOne, middleCoord);
-                currentTwo = FlipOnX(currentTwo, middleCoord);
-                currentThree = FlipOnX(currentThree, middleCoord);
+                currentOne = currentOne.FlipOnX(middleCoord);
+                currentTwo = currentTwo.FlipOnX(middleCoord);
+                currentThree = currentThree.FlipOnX(middleCoord);
 
                 (currentOne, inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
 
@@ -143,9 +143,9 @@ namespace PuzzleDays
                 else
                 {
                     // Flip back
-                    currentOne = FlipOnX(currentOne, middleCoord);
-                    currentTwo = FlipOnX(currentTwo, middleCoord);
-                    currentThree = FlipOnX(currentThree, middleCoord);
+                    currentOne = currentOne.FlipOnX(middleCoord);
+                    currentTwo = currentTwo.FlipOnX(middleCoord);
+                    currentThree = currentThree.FlipOnX(middleCoord);
                 }
             }
 
@@ -154,9 +154,9 @@ namespace PuzzleDays
             if (!inRightOrientation)
             {
                 // Try flipping along the Y line
-                currentOne = FlipOnY(currentOne, middleCoord);
-                currentTwo = FlipOnY(currentTwo, middleCoord);
-                currentThree = FlipOnY(currentThree, middleCoord);
+                currentOne = currentOne.FlipOnY(middleCoord);
+                currentTwo = currentTwo.FlipOnY(middleCoord);
+                currentThree = currentThree.FlipOnY(middleCoord);
 
                 (currentOne, inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
 
@@ -167,21 +167,21 @@ namespace PuzzleDays
                 else
                 {
                     // Flip back
-                    currentOne = FlipOnY(currentOne, middleCoord);
-                    currentTwo = FlipOnY(currentTwo, middleCoord);
-                    currentThree = FlipOnY(currentThree, middleCoord);
+                    currentOne = currentOne.FlipOnY(middleCoord);
+                    currentTwo = currentTwo.FlipOnY(middleCoord);
+                    currentThree = currentThree.FlipOnY(middleCoord);
                 }
             }
 
             if (!inRightOrientation)
             {
                 // Flip on both
-                currentOne = FlipOnX(currentOne, middleCoord);
-                currentTwo = FlipOnX(currentTwo, middleCoord);
-                currentThree = FlipOnX(currentThree, middleCoord);
-                currentOne = FlipOnY(currentOne, middleCoord);
-                currentTwo = FlipOnY(currentTwo, middleCoord);
-                currentThree = FlipOnY(currentThree, middleCoord);
+                currentOne = currentOne.FlipOnX(middleCoord);
+                currentTwo = currentTwo.FlipOnX(middleCoord);
+                currentThree = currentThree.FlipOnX(middleCoord);
+                currentOne = currentOne.FlipOnY(middleCoord);
+                currentTwo = currentTwo.FlipOnY(middleCoord);
+                currentThree = currentThree.FlipOnY(middleCoord);
 
                 (currentOne, inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
 
@@ -203,18 +203,18 @@ namespace PuzzleDays
             // Flip if needed
             if (xFlip)
             {
-                targetLocation = FlipOnX(targetLocation, middleCoord);
+                targetLocation = targetLocation.FlipOnX(middleCoord);
             }
 
             if (yFlip)
             {
-                targetLocation = FlipOnY(targetLocation, middleCoord);
+                targetLocation = targetLocation.FlipOnY(middleCoord);
             }
 
             // Rotate the target then shift it
             for (var i = 0; i < rotations; i++)
             {
-                targetLocation = RotateClockwise(targetLocation, middleCoord);
+                targetLocation = targetLocation.RotateClockwise(middleCoord);
             }
 
             targetLocation.X += dx;
@@ -231,9 +231,9 @@ namespace PuzzleDays
         {
             while (!IsCorrectOrientation(currentOne, currentTwo, currentThree))
             {
-                currentOne = RotateClockwise(currentOne, middleCoord);
-                currentTwo = RotateClockwise(currentTwo, middleCoord);
-                currentThree = RotateClockwise(currentThree, middleCoord);
+                currentOne = currentOne.RotateClockwise(middleCoord);
+                currentTwo = currentTwo.RotateClockwise(middleCoord);
+                currentThree = currentThree.RotateClockwise(middleCoord);
                 rotations++;
 
                 if (rotations == 4)
@@ -245,48 +245,6 @@ namespace PuzzleDays
             }
 
             return (currentOne, true);
-        }
-
-        private static Coordinate RotateClockwise(Coordinate c, Coordinate center)
-        {
-            // TODO make this a helper?
-            // Shift to origin
-            var newX = c.X - center.X;
-            var newY = c.Y - center.Y;
-
-            // Rotate
-            var originRotated = new Coordinate(newY, newX * -1);
-
-            // Shift back
-            return new Coordinate(originRotated.X + center.X, originRotated.Y + center.Y);
-        }
-
-        private static Coordinate FlipOnX(Coordinate c, Coordinate center)
-        {
-            // TODO make this a helper?
-            // Shift to origin
-            var newX = c.X - center.X;
-            var newY = c.Y - center.Y;
-
-            // Flip
-            var originFlipped = new Coordinate(newX, newY * -1);
-
-            // Shift back
-            return new Coordinate(originFlipped.X + center.X, originFlipped.Y + center.Y);
-        }
-
-        private static Coordinate FlipOnY(Coordinate c, Coordinate center)
-        {
-            // TODO make this a helper?
-            // Shift to origin
-            var newX = c.X - center.X;
-            var newY = c.Y - center.Y;
-
-            // Flip
-            var originFlipped = new Coordinate(newX * -1, newY);
-
-            // Shift back
-            return new Coordinate(originFlipped.X + center.X, originFlipped.Y + center.Y);
         }
 
         private static bool IsCorrectOrientation(Coordinate c1, Coordinate c2, Coordinate c3)
@@ -304,7 +262,7 @@ namespace PuzzleDays
             return true;
         }
 
-        protected override Task<Input> LoadInputState(string puzzleInput)
+        protected override Task<Day06.Input> LoadInputState(string puzzleInput)
         {
             var lines = puzzleInput.Trim().Split("\r\n");
             var connections = new Dictionary<int, HashSet<int>>();
@@ -338,7 +296,7 @@ namespace PuzzleDays
                 }
             }
 
-            return Task.FromResult(new Input(connections));
+            return Task.FromResult(new Day06.Input(connections));
         }
 
         public record Input(Dictionary<int, HashSet<int>> LightConnections);

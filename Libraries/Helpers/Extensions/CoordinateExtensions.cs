@@ -11,59 +11,58 @@ namespace Helpers.Extensions
     {
         #region Class Methods
 
-        public static List<Coordinate> GetNeighbors(this Coordinate start,
-                                                    bool includeDiagonals = false)
+        extension(Coordinate start)
         {
-            var startX = start.X;
-            var startY = start.Y;
-
-            var neighbors = new Coordinate[includeDiagonals
-                                               ? 8
-                                               : 4];
-
-            AddDirectionToList(Direction.West);
-            AddDirectionToList(Direction.East);
-            AddDirectionToList(Direction.South);
-            AddDirectionToList(Direction.North);
-
-            if (!includeDiagonals)
+            public List<Coordinate> GetNeighbors(bool includeDiagonals = false)
             {
+                var neighbors = new Coordinate[includeDiagonals
+                    ? 8
+                    : 4];
+
+                AddDirectionToList(Direction.West);
+                AddDirectionToList(Direction.East);
+                AddDirectionToList(Direction.South);
+                AddDirectionToList(Direction.North);
+
+                if (!includeDiagonals)
+                {
+                    return neighbors.ToList();
+                }
+
+                AddDirectionToList(Direction.SouthWest);
+                AddDirectionToList(Direction.NorthWest);
+                AddDirectionToList(Direction.SouthEast);
+                AddDirectionToList(Direction.NorthEast);
+
                 return neighbors.ToList();
+
+                void AddDirectionToList(Direction direction)
+                {
+                    neighbors[(int)direction] = start.Move(direction);
+                }
             }
 
-            AddDirectionToList(Direction.SouthWest);
-            AddDirectionToList(Direction.NorthWest);
-            AddDirectionToList(Direction.SouthEast);
-            AddDirectionToList(Direction.NorthEast);
-
-            return neighbors.ToList();
-
-            void AddDirectionToList(Direction direction)
+            public Coordinate Move(Direction direction, int distance = 1)
             {
-                neighbors[(int)direction] = Move(start, direction);
+                var startX = start.X;
+                var startY = start.Y;
+
+                return direction switch
+                {
+                    Direction.West => new Coordinate(startX - distance, startY),
+                    Direction.East => new Coordinate(startX + distance, startY),
+                    Direction.South => new Coordinate(startX, startY - distance),
+                    Direction.North => new Coordinate(startX, startY + distance),
+                    Direction.SouthWest => new Coordinate(startX - distance, startY - distance),
+                    Direction.NorthWest => new Coordinate(startX - distance, startY + distance),
+                    Direction.SouthEast => new Coordinate(startX + distance, startY - distance),
+                    Direction.NorthEast => new Coordinate(startX + distance, startY + distance),
+                    _ => throw new ArgumentException("Direction was not valid", nameof(direction))
+                };
             }
         }
 
-        public static Coordinate Move(this Coordinate startCoordinate, Direction direction, int distance = 1)
-        {
-            var startX = startCoordinate.X;
-            var startY = startCoordinate.Y;
-
-            return direction switch
-            {
-                Direction.West => new Coordinate(startX - distance, startY),
-                Direction.East => new Coordinate(startX + distance, startY),
-                Direction.South => new Coordinate(startX, startY - distance),
-                Direction.North => new Coordinate(startX, startY + distance),
-                Direction.SouthWest => new Coordinate(startX - distance, startY - distance),
-                Direction.NorthWest => new Coordinate(startX - distance, startY + distance),
-                Direction.SouthEast => new Coordinate(startX + distance, startY - distance),
-                Direction.NorthEast => new Coordinate(startX + distance, startY + distance),
-                _ => throw new ArgumentException("Direction was not valid", nameof(direction))
-            };
-        }
-
-        public static void Draw(this IEnumerable<Coordinate> coordinates,
+        public static void Draw(this IList<Coordinate> coordinates,
                                 Func<Coordinate, string> drawAction,
                                 string originMarker = "O",
                                 string emptySpace = ".",
@@ -113,6 +112,51 @@ namespace Helpers.Extensions
             }
 
             Console.WriteLine(sb.ToString());
+        }
+
+        extension(Coordinate c)
+        {
+            public Coordinate RotateClockwise(Coordinate center)
+            {
+                // Shift to origin
+                var shiftedX = c.X - center.X;
+                var shiftedY = c.Y - center.Y;
+
+                // Rotate
+                var newX = shiftedY;
+                var newY = shiftedX * -1;
+
+                // Shift back
+                return new Coordinate(newX + center.X, newY + center.Y);
+            }
+
+            public Coordinate FlipOnX(Coordinate center)
+            {
+                // Shift to origin
+                var shiftedX = c.X - center.X;
+                var shiftedY = c.Y - center.Y;
+
+                // Flip
+                var newX = shiftedX;
+                var newY = shiftedY * -1;
+
+                // Shift back
+                return new Coordinate(newX + center.X, newY + center.Y);
+            }
+
+            public Coordinate FlipOnY(Coordinate center)
+            {
+                // Shift to origin
+                var shiftedX = c.X - center.X;
+                var shiftedY = c.Y - center.Y;
+
+                // Flip
+                var newX = shiftedX * -1;
+                var newY = shiftedY;
+
+                // Shift back
+                return new Coordinate(newX + center.X, newY + center.Y);
+            }
         }
 
         #endregion
