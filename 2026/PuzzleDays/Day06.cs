@@ -10,12 +10,22 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartOne()
         {
+            var lightMap = BuildLightMap(out var mapDimension);
+
+            var middle = mapDimension / 2;
+
+            return Task.FromResult(lightMap[new Coordinate(middle, middle)]
+                                       .ToString());
+        }
+
+        private Dictionary<Coordinate, int> BuildLightMap(out int mapDimension)
+        {
             var lightMap = new Dictionary<Coordinate, int>();
 
             var corners = InitialState.LightConnections.Where(x => x.Value.Count == 2)
                 .ToList();
 
-            var mapDimension = (int)Math.Sqrt(InitialState.LightConnections.Count);
+            mapDimension = (int)Math.Sqrt(InitialState.LightConnections.Count);
 
             // Pick one for the origin
             lightMap[new Coordinate(0, 0)] = corners[0].Key;
@@ -89,15 +99,209 @@ namespace PuzzleDays
                 }
             }
 
-            var middle = mapDimension / 2;
-
-            return Task.FromResult(lightMap[new Coordinate(middle, middle)]
-                                       .ToString());
+            return lightMap;
         }
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            var map = BuildLightMap(out var dimension);
+            var middleDim = dimension / 2;
+            var middleCoord = new Coordinate(middleDim, middleDim);
+
+            // Example uses different values from input
+            var lightOneCoord = dimension == 3 ? new Coordinate(11, 20) : new Coordinate(47, 30);
+            var lightTwoCoord = dimension == 3 ? new Coordinate(10, 22) : new Coordinate(29, 59);
+            var lightThreeCoord = dimension == 3 ? new Coordinate(12, 20) : new Coordinate(56, 35);
+
+            var targetLight = dimension == 3 ? 7 : 2026;
+
+            var currentOne = map.Single(x => x.Value == 1).Key;
+            var currentTwo = map.Single(x => x.Value == 2)
+                .Key;
+            var currentThree = map.Single(x => x.Value == 3)
+                .Key;
+
+            var rotations = 0;
+
+            (currentOne, var inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
+
+            var xFlip = false;
+
+            if (!inRightOrientation)
+            {
+                // Try flipping along the X line
+                currentOne = FlipOnX(currentOne, middleCoord);
+                currentTwo = FlipOnX(currentTwo, middleCoord);
+                currentThree = FlipOnX(currentThree, middleCoord);
+
+                (currentOne, inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
+
+                if (inRightOrientation)
+                {
+                    xFlip = true;
+                }
+                else
+                {
+                    // Flip back
+                    currentOne = FlipOnX(currentOne, middleCoord);
+                    currentTwo = FlipOnX(currentTwo, middleCoord);
+                    currentThree = FlipOnX(currentThree, middleCoord);
+                }
+            }
+
+            var yFlip = false;
+
+            if (!inRightOrientation)
+            {
+                // Try flipping along the Y line
+                currentOne = FlipOnY(currentOne, middleCoord);
+                currentTwo = FlipOnY(currentTwo, middleCoord);
+                currentThree = FlipOnY(currentThree, middleCoord);
+
+                (currentOne, inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
+
+                if (inRightOrientation)
+                {
+                    yFlip = true;
+                }
+                else
+                {
+                    // Flip back
+                    currentOne = FlipOnY(currentOne, middleCoord);
+                    currentTwo = FlipOnY(currentTwo, middleCoord);
+                    currentThree = FlipOnY(currentThree, middleCoord);
+                }
+            }
+
+            if (!inRightOrientation)
+            {
+                // Flip on both
+                currentOne = FlipOnX(currentOne, middleCoord);
+                currentTwo = FlipOnX(currentTwo, middleCoord);
+                currentThree = FlipOnX(currentThree, middleCoord);
+                currentOne = FlipOnY(currentOne, middleCoord);
+                currentTwo = FlipOnY(currentTwo, middleCoord);
+                currentThree = FlipOnY(currentThree, middleCoord);
+
+                (currentOne, inRightOrientation) = CalculateRotations(currentOne, currentTwo, currentThree, middleCoord, ref rotations);
+
+                if (!inRightOrientation)
+                {
+                    throw new Exception("Couldn't find a good solution");
+                }
+
+                xFlip = true;
+                yFlip = true;
+            }
+
+            // Now figure out the offset
+            var dx = lightOneCoord.X - currentOne.X;
+            var dy = lightOneCoord.Y - currentOne.Y;
+
+            var targetLocation = map.Single(x => x.Value == targetLight).Key;
+
+            // Flip if needed
+            if (xFlip)
+            {
+                targetLocation = FlipOnX(targetLocation, middleCoord);
+            }
+
+            if (yFlip)
+            {
+                targetLocation = FlipOnY(targetLocation, middleCoord);
+            }
+
+            // Rotate the target then shift it
+            for (var i = 0; i < rotations; i++)
+            {
+                targetLocation = RotateClockwise(targetLocation, middleCoord);
+            }
+
+            targetLocation.X += dx;
+            targetLocation.Y += dy;
+
+            return Task.FromResult(targetLocation.ToString());
+        }
+
+        private static (Coordinate, bool) CalculateRotations(Coordinate currentOne,
+                                                             Coordinate currentTwo,
+                                                             Coordinate currentThree,
+                                                             Coordinate middleCoord,
+                                                             ref int rotations)
+        {
+            while (!IsCorrectOrientation(currentOne, currentTwo, currentThree))
+            {
+                currentOne = RotateClockwise(currentOne, middleCoord);
+                currentTwo = RotateClockwise(currentTwo, middleCoord);
+                currentThree = RotateClockwise(currentThree, middleCoord);
+                rotations++;
+
+                if (rotations == 4)
+                {
+                    // We need to flip
+                    rotations = 0;
+                    return (currentOne, false);
+                }
+            }
+
+            return (currentOne, true);
+        }
+
+        private static Coordinate RotateClockwise(Coordinate c, Coordinate center)
+        {
+            // TODO make this a helper?
+            // Shift to origin
+            var newX = c.X - center.X;
+            var newY = c.Y - center.Y;
+
+            // Rotate
+            var originRotated = new Coordinate(newY, newX * -1);
+
+            // Shift back
+            return new Coordinate(originRotated.X + center.X, originRotated.Y + center.Y);
+        }
+
+        private static Coordinate FlipOnX(Coordinate c, Coordinate center)
+        {
+            // TODO make this a helper?
+            // Shift to origin
+            var newX = c.X - center.X;
+            var newY = c.Y - center.Y;
+
+            // Flip
+            var originFlipped = new Coordinate(newX, newY * -1);
+
+            // Shift back
+            return new Coordinate(originFlipped.X + center.X, originFlipped.Y + center.Y);
+        }
+
+        private static Coordinate FlipOnY(Coordinate c, Coordinate center)
+        {
+            // TODO make this a helper?
+            // Shift to origin
+            var newX = c.X - center.X;
+            var newY = c.Y - center.Y;
+
+            // Flip
+            var originFlipped = new Coordinate(newX * -1, newY);
+
+            // Shift back
+            return new Coordinate(originFlipped.X + center.X, originFlipped.Y + center.Y);
+        }
+
+        private static bool IsCorrectOrientation(Coordinate c1, Coordinate c2, Coordinate c3)
+        {
+            if (c1.X <= c2.X || c1.X >= c3.X || c2.X >= c3.X)
+            {
+                return false;
+            }
+
+            if (c1.Y >= c2.Y || c1.Y > c2.Y || c2.Y <= c3.Y)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         protected override Task<Input> LoadInputState(string puzzleInput)
