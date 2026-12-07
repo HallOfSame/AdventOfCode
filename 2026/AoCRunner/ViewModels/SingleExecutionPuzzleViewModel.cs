@@ -77,7 +77,7 @@ public sealed class SingleExecutionPuzzleViewModel : ViewModelBase, IDisposable
             resultText.Append($"Calculated result {executionResult.Result}");
         }
 
-        resultText.Append($" in {executionResult.ElapsedTime}");
+        resultText.Append($" in {executionResult.ElapsedTime} ({executionResult.ElapsedTime.TotalMilliseconds:F2}ms)");
 
         AddProgressText(resultText.ToString());
     }
