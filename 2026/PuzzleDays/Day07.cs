@@ -10,14 +10,24 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartOne()
         {
+            var map = LocateId("SHOVEL");
+
+            return Task.FromResult(map["SHOVEL"]
+                                       .ToString());
+        }
+
+        private Dictionary<string, Coordinate> LocateId(string idToFind)
+        {
             var toFind = new Stack<string>();
-            toFind.Push("SHOVEL");
+            toFind.Push(idToFind);
 
             var map = new Dictionary<string, Coordinate>();
 
             while (toFind.Count != 0)
             {
-                var instruction = InitialState.InstructionsById[toFind.Peek()];
+                // Using first works for part 1, not even sure there is more than 1 ever
+                var instruction = InitialState.InstructionsById[toFind.Peek()]
+                    .First();
 
                 if (instruction is AbsoluteInstruction absInstruction)
                 {
@@ -61,18 +71,38 @@ namespace PuzzleDays
                 }
             }
 
-            return Task.FromResult(map["SHOVEL"]
-                                       .ToString());
+            return map;
         }
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            // This doesn't work because it isn't as straightforward
+            // As an example, you end up needing to find CS which is not directly referenced
+            // But you find another A is between B and C that matches the instruction CS appears in
+            // Trying to rework LocateId didn't work very well, think it needs to be a DFS
+            // What happens is (another example):
+                // Trying to find RHR from STR
+                // The other instructions that match reference STR are:
+                // STR is between MPVJSR and HMCPDJ
+                // CHSBPT is -130,+349 from STR
+                // We need to ignore the RHR instruction (because that is a loop)
+                // We also need to try solving going from the first instruction
+                // But if that doesn't work it needs to backtrack and try from the second instruction
+            // There are other edge cases that are probably being missed
+            // Some I can think of:
+                // Reverse offset: need B and the instruction is A is (X,Y) from B; we can try to find A
+                // Matching between: As above, A is between B and C && A is between D and E (B == D, C == E) (can these be reversed where B == E?)
+                // Matching between 2: A is between B and C, D is between B and C (A == D)
+                // Same offset: A is (X,Y) from D and either B is (X,Y) from D or A is (X,Y) from C, A B and C are all the same
+            var map = LocateId("X");
+
+            return Task.FromResult(map["X"]
+                                       .ToString());
         }
 
         protected override Task<Input> LoadInputState(string puzzleInput)
         {
-            var instructions = new Dictionary<string, Instruction>();
+            var instructions = new Dictionary<string, List<Instruction>>();
 
             foreach (var line in puzzleInput.Trim()
                          .Split("\r\n"))
@@ -80,45 +110,61 @@ namespace PuzzleDays
                 var absMatch = AbsoluteInstructionRegex()
                     .Match(line);
 
+                string? id = null;
+                Instruction? newInstruction = null;
+
                 if (absMatch.Success)
                 {
-                    var id = absMatch.Groups["id"].Value;
-                    instructions[id] = new AbsoluteInstruction(id,
-                                                               new Coordinate(int.Parse(absMatch.Groups["xCoord"]
-                                                                                       .Value),
-                                                                              int.Parse(absMatch.Groups["yCoord"]
-                                                                                       .Value)));
-                    continue;
+                    id = absMatch.Groups["id"].Value;
+                    newInstruction = new AbsoluteInstruction(id,
+                                                             new Coordinate(int.Parse(absMatch.Groups["xCoord"]
+                                                                                .Value),
+                                                                            int.Parse(absMatch.Groups["yCoord"]
+                                                                                .Value)));
                 }
-
-                var relativeMatch = RelativeInstructionRegex()
-                    .Match(line);
-
-                if (relativeMatch.Success)
+                else
                 {
-                    var id = relativeMatch.Groups["id"].Value;
-                    instructions[id] = new RelativeInstruction(id,
-                                                               relativeMatch.Groups["relativeTo"].Value,
-                                                               new Coordinate(int.Parse(relativeMatch.Groups["xCoord"]
-                                                                                  .Value),
-                                                                              int.Parse(relativeMatch.Groups["yCoord"]
+                    var relativeMatch = RelativeInstructionRegex()
+                        .Match(line);
+
+                    if (relativeMatch.Success)
+                    {
+                        id = relativeMatch.Groups["id"].Value;
+                        newInstruction = new RelativeInstruction(id,
+                                                                   relativeMatch.Groups["relativeTo"].Value,
+                                                                   new Coordinate(int.Parse(relativeMatch
+                                                                        .Groups["xCoord"]
+                                                                        .Value),
+                                                                    int.Parse(relativeMatch.Groups["yCoord"]
                                                                                   .Value)));
-                    continue;
+                    }
+                    else
+                    {
+                        var betweenMatch = InBetweenInstructionRegex()
+                            .Match(line);
+
+                        if (betweenMatch.Success)
+                        {
+                            id = betweenMatch.Groups["id"].Value;
+                            newInstruction = new BetweenInstruction(id,
+                                                                    betweenMatch.Groups["relativeOne"].Value,
+                                                                    betweenMatch.Groups["relativeTwo"].Value);
+                        }
+                    }
                 }
 
-                var betweenMatch = InBetweenInstructionRegex()
-                    .Match(line);
-
-                if (betweenMatch.Success)
+                if (id is null)
                 {
-                    var id = betweenMatch.Groups["id"].Value;
-                    instructions[id] = new BetweenInstruction(id,
-                                                              betweenMatch.Groups["relativeOne"].Value,
-                                                              betweenMatch.Groups["relativeTwo"].Value);
-                    continue;
+                    throw new InvalidOperationException($"Failed to match {line}");
                 }
 
-                throw new InvalidOperationException($"Failed to match {line}");
+                if (!instructions.TryGetValue(id, out var existingList))
+                {
+                    existingList = [];
+                    instructions[id] = existingList;
+                }
+
+                existingList.Add(newInstruction!);
             }
 
             return Task.FromResult(new Input(instructions));
@@ -133,14 +179,16 @@ namespace PuzzleDays
         [GeneratedRegex(@"(?<id>.*) is between (?<relativeOne>.*) and (?<relativeTwo>.*)")]
         private partial Regex InBetweenInstructionRegex();
 
-        public record Input(Dictionary<string, Instruction> InstructionsById);
+        public record Input(Dictionary<string, List<Instruction>> InstructionsById);
 
-        public abstract class Instruction
+        public abstract class Instruction(string id)
         {
+            public string Id => id;
+
             public abstract Coordinate ResolveLocation(Dictionary<string, Coordinate> map);
         }
 
-        public class AbsoluteInstruction(string id, Coordinate location) : Instruction
+        public class AbsoluteInstruction(string id, Coordinate location) : Instruction(id)
         {
             public override Coordinate ResolveLocation(Dictionary<string, Coordinate> map)
             {
@@ -150,7 +198,7 @@ namespace PuzzleDays
             }
         }
 
-        public class RelativeInstruction(string id, string relativeTo, Coordinate offset) : Instruction
+        public class RelativeInstruction(string id, string relativeTo, Coordinate offset) : Instruction(id)
         {
             public string RelativeTo => relativeTo;
 
@@ -169,7 +217,7 @@ namespace PuzzleDays
             }
         }
 
-        public class BetweenInstruction(string id, string relativeOne, string relativeTwo) : Instruction
+        public class BetweenInstruction(string id, string relativeOne, string relativeTwo) : Instruction(id)
         {
             public string RelativeOne => relativeOne;
             public string RelativeTwo => relativeTwo;
@@ -191,6 +239,11 @@ namespace PuzzleDays
                 map[id] = location;
 
                 return location;
+            }
+
+            public bool References(string idToCheck)
+            {
+                return RelativeOne == idToCheck || RelativeTwo == idToCheck;
             }
         }
     }
