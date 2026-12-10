@@ -1,5 +1,6 @@
 ﻿using Helpers.Extensions;
 using Helpers.FileReaders;
+using Helpers.Heaps;
 using Helpers.Maps;
 using Helpers.Structure;
 using System.Text;
@@ -26,7 +27,147 @@ namespace PuzzleDays
 
         protected override Task<string> ExecutePuzzlePartTwo()
         {
-            throw new NotImplementedException();
+            var regionTotals = new List<int>();
+
+            foreach (var region in InitialState.Regions)
+            {
+                regionTotals.Add(CalculateMinimumBroadcastInstructionsForRegion(region));
+            }
+
+            var result = regionTotals.Aggregate(1m, (current, prev) => current * prev);
+
+            return Task.FromResult(result.ToString());
+        }
+
+        private static int CalculateMinimumBroadcastInstructionsForRegion(Dictionary<Coordinate, char> region)
+        {
+            var robots = region.Where(x => x.Value == '@').Select(x => x.Key).ToList();
+
+            var shelters = region.Where(x => x.Value == 'S').Select(x => x.Key).ToList();
+
+            var robotTotals = new List<int>();
+
+            var result = CalculateMinimumInstructionsToLeadAllRobotsToShelters(region, robots, shelters);
+
+            return result;
+        }
+
+        private static int CalculateMinimumInstructionsToLeadAllRobotsToShelters(Dictionary<Coordinate, char> region, List<Coordinate> robots, List<Coordinate> shelterLocations)
+        {
+            // We can calculate the minimum number of moves to get from any point in the region to the closest shelter ahead of time
+            var shelterDistanceMap = CalculateMinimumDistanceFromShelter(region, shelterLocations);
+
+            // First run a greedy search
+            // We pass true to return as soon as we find a result
+            // This gives us an upper bound for best in the second search which will be slower but more thorough
+            var greedyResult = SearchForBroadcastSolution(region, robots, shelterLocations, int.MaxValue, state =>
+            {
+                // Our priority is simply the distance all the robots are from a shelter
+                return state.robotStates.Sum(x => shelterDistanceMap[x]);
+            }, true);
+
+            // Then run the true search
+            // We pass false to keep the search working until we have no more states to check that could beat the current best
+            return SearchForBroadcastSolution(region, robots, shelterLocations, greedyResult, state =>
+            {
+                // Calculate the distance to the shelter for each robot if it moves straight there
+                var minForEachRobot = state.robotStates.Select(x => shelterDistanceMap[x]);
+                // From our overall state, the highest of these is the best case we could end up with for remaining moves
+                var bestCaseRemaining = minForEachRobot.Max();
+
+                return state.moveCount + bestCaseRemaining + 1;
+            }, false);
+        }
+
+        /// <summary>
+        /// Params are a bit ugly but it was the easiest way to reuse a lot of this logic.
+        /// </summary>
+        private static int SearchForBroadcastSolution(Dictionary<Coordinate, char> region, List<Coordinate> robots, List<Coordinate> shelterLocations, int bestCaseInit, Func<(List<Coordinate> robotStates, int moveCount), int> calculatePriority, bool returnOnFirstResult)
+        {
+            var shelterDistanceMap = CalculateMinimumDistanceFromShelter(region, shelterLocations);
+
+            List<Direction> directionList = [Direction.North, Direction.South, Direction.East, Direction.West];
+            var toCheck = MinHeap.CreateMinHeap<(List<Coordinate> robotLocations, int moves)>();
+            toCheck.Enqueue((robots, 0), 0);
+            HashSet<List<Coordinate>> visited = new(CoordinateListComparer.Instance);
+
+            var best = bestCaseInit;
+
+            while (toCheck.Count != 0)
+            {
+                var (robotStates, moveCount) = toCheck.Dequeue();
+
+                if (moveCount > best)
+                {
+                    // We have already found a better solution than this
+                    continue;
+                }
+
+                if (!visited.Add(robotStates))
+                {
+                    // Already been here
+                    continue;
+                }
+
+                foreach (var moveDirection in directionList)
+                {
+                    var anyRobotMoved = false;
+                    var newStates = new List<Coordinate>(robots.Count);
+
+                    foreach (var robot in robotStates)
+                    {
+                        var newPosition = robot.GetDirection(moveDirection);
+
+                        if (region[newPosition] != '#')
+                        {
+                            anyRobotMoved = true;
+                            newStates.Add(newPosition);
+                        }
+                        else
+                        {
+                            // Didn't move / couldn't move this direction
+                            newStates.Add(robot);
+                        }
+                    }
+
+                    if (!anyRobotMoved)
+                    {
+                        // Nothing can go this way
+                        continue;
+                    }
+
+                    if (visited.Contains(newStates))
+                    {
+                        // We already got to this point so skip it
+                        continue;
+                    }
+
+                    if (newStates.All(x => shelterLocations.Contains(x)))
+                    {
+                        if (returnOnFirstResult)
+                        {
+                            // For the original greedy search, we leave as soon as we find a valid solution
+                            return moveCount + 1;
+                        }
+
+                        // Track the best solution found so far
+                        best = Math.Min(best, moveCount + 1);
+                        continue;
+                    }
+
+                    var priority = calculatePriority((newStates, moveCount));
+
+                    if (best < priority)
+                    {
+                        // At best this won't be any better than a solution we already found
+                        continue;
+                    }
+
+                    toCheck.Enqueue((newStates, moveCount + 1), priority);
+                }
+            }
+
+            return best;
         }
 
         private static int CalculateMinimumInstructionsForRegion(Dictionary<Coordinate, char> region)
@@ -39,24 +180,46 @@ namespace PuzzleDays
 
             foreach(var robot in robots)
             {
-                var resultsForRobot = CalculateMinimumInstructionsToLeadRobotToAllAccessibleShelters(region, robot, shelters);
+                var resultsForRobot = CalculateMinimumInstructionsToLeadRobotToShelter(region, robot, shelters);
 
-                if (resultsForRobot.Count > 1)
-                {
-                    // This never gets hit for my input, seems like each robot is in it's own little section of the region with only one shelter. I'm sure part 2 is about to change that
-                    throw new Exception("multiple paths found");
-                }
-
-                robotTotals.Add(resultsForRobot[0].instructionsRequired);
+                robotTotals.Add(resultsForRobot);
             }
 
             return robotTotals.Sum();
         }
 
-        private static List<(Coordinate shelter, int instructionsRequired)> CalculateMinimumInstructionsToLeadRobotToAllAccessibleShelters(Dictionary<Coordinate, char> region, Coordinate robot, List<Coordinate> shelterLocations)
+        private static Dictionary<Coordinate, int> CalculateMinimumDistanceFromShelter(Dictionary<Coordinate, char> region, List<Coordinate> shelterLocations)
         {
-            var results = new List<(Coordinate shelter, int instructionsRequired)>();
+            var result = region.Where(x => x.Value != '#' && x.Value != 'S').ToDictionary(x => x.Key, _ => int.MaxValue);
 
+            var toCheck = new Queue<(Coordinate location, int moves)>();
+            shelterLocations.ForEach(x => toCheck.Enqueue((x, 0)));
+
+            while (toCheck.Count != 0)
+            {
+                var (next, moveCount) = toCheck.Dequeue();
+
+                if (result.TryGetValue(next, out var existingMoveCount) && existingMoveCount <= moveCount)
+                {
+                    // We made it here just as fast or faster already
+                    continue;
+                }
+
+                result[next] = moveCount;
+
+                var validNeighbors = next.GetNeighbors().Where(x => region[x] != '#');
+
+                foreach (var neighbor in validNeighbors)
+                {
+                    toCheck.Enqueue((neighbor, moveCount + 1));
+                }
+            }
+
+            return result;
+        }
+
+        private static int CalculateMinimumInstructionsToLeadRobotToShelter(Dictionary<Coordinate, char> region, Coordinate robot, List<Coordinate> shelterLocations)
+        {
             var toCheck = new Queue<(Coordinate location, int moves)>();
             toCheck.Enqueue((robot, 0));
             HashSet<Coordinate> visited = [];
@@ -77,14 +240,15 @@ namespace PuzzleDays
                 {
                     if (shelterLocations.Contains(neighbor))
                     {
-                        results.Add((neighbor, moveCount + 1));
+                        // There is never more than one shelter per robot
+                        return moveCount + 1; 
                     }
 
                     toCheck.Enqueue((neighbor, moveCount + 1));
                 }
             }
 
-            return results;
+            throw new Exception("Never found a solution");
         }
 
         protected override async Task<Input> LoadInputState(string puzzleInput)
