@@ -3,30 +3,35 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:AoCRunner.ViewModels"
+        xmlns:drawing="clr-namespace:Helpers.Drawing;assembly=Helpers"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="AoCRunner.Views.VisualizeWindow"
         x:DataType="vm:VisualizeViewModel"
         Title="VisualizeWindow">
     <Grid Background="Blue">
-          <ItemsControl ItemsSource="{Binding CoordinatesToDraw}"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        Background="Green">
+        <ItemsControl ItemsSource="{Binding CoordinatesToDraw}"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      Background="Green">
+            <ItemsControl.Styles>
+                <Style Selector="ContentPresenter" x:DataType="drawing:DrawableCoordinate">
+                    <Setter Property="Canvas.Left" Value="{Binding X}" />
+                    <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                </Style>
+            </ItemsControl.Styles>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas HorizontalAlignment="Stretch"
-                            Background="Red"
-                            VerticalAlignment="Stretch" />
+                            VerticalAlignment="Stretch"
+                            Background="Red" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                      <TextBlock Canvas.Left="{Binding X}" 
-                                 Canvas.Top="{Binding Y}"
-                                 Text="{Binding Text}"
-                                 Foreground="{Binding Color}" />
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="drawing:DrawableCoordinate">
+                    <TextBlock Text="{Binding Text}"
+                               Foreground="{Binding Color}" />
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-          </ItemsControl>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </Grid>
 </Window>

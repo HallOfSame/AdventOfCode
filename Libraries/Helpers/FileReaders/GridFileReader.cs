@@ -42,8 +42,7 @@ public class GridFileReader
 
     public static async Task<List<CoordinateWithCharacter>> ReadFromString(string input)
     {
-        // TODO database only gives \n I guess?
-        var strings = input.Split('\n').ToList();
+        var strings = input.Trim().Split('\n').ToList();
 
         // Reverse to make the origin the bottom left
         strings.Reverse();

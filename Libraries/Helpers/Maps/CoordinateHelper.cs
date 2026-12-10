@@ -138,7 +138,7 @@ public static class CoordinateHelper
                                   Y = x.Key.Y,
                                   Text = x.Value.ToString(),
                                   Color = colorSelectors.Select(sel => sel(x.Key))
-                                      .FirstOrDefault(clr => clr != null)
+                                      .FirstOrDefault(clr => clr != null) ?? "Black"
                               })
             .ToArray();
     }
