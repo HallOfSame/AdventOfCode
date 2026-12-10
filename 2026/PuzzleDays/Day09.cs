@@ -8,7 +8,7 @@ namespace PuzzleDays
 {
     public class Day09 : SingleExecutionPuzzle<Day09.Input>, IVisualize2d
     {
-        private static readonly HashSet<char> ValidLeftSide = ['F', 'L', '-'];
+        private static readonly HashSet<char> ValidLeftSide = ['F', 'L', '-', '.'];
         private static readonly HashSet<char> ValidRightSide = ['7', 'J', '-', '.'];
         private static readonly HashSet<char> ValidAbove = ['F', '7', '|', '.'];
         private static readonly HashSet<char> ValidBelow = ['L', 'J', '|', '.'];
@@ -50,8 +50,12 @@ namespace PuzzleDays
                         var canGoRight = ValidRightSide.Contains(rightChar);
                         var canGoUp = ValidAbove.Contains(aboveChar);
                         var canGoDown = ValidBelow.Contains(belowChar);
+                        var mustGoLeft = leftChar is '-' or 'F' or 'L';
+                        var mustGoRight = rightChar is '-' or '7' or 'J';
+                        var mustGoUp = aboveChar is '|' or 'F' or '7';
+                        var mustGoDown = belowChar is '|' or 'L' or 'J';
 
-                        var possibleOptions = GetValidOptions(canGoLeft, canGoRight, canGoUp, canGoDown)
+                        var possibleOptions = GetValidOptions(canGoLeft, canGoRight, canGoUp, canGoDown, mustGoLeft, mustGoRight, mustGoUp, mustGoDown)
                             .ToList();
 
                         var deducedDamagePiece = possibleOptions.Take(1)
@@ -75,7 +79,7 @@ namespace PuzzleDays
                 }
             }
 
-            var totalTime = 0;
+            var totalTime = 0m;
 
             foreach (var (location, value) in InitialState.Map)
             {
@@ -108,34 +112,34 @@ namespace PuzzleDays
             throw new NotImplementedException();
         }
 
-        private IEnumerable<char> GetValidOptions(bool canGoLeft, bool canGoRight, bool canGoUp, bool canGoDown)
+        private IEnumerable<char> GetValidOptions(bool canGoLeft, bool canGoRight, bool canGoUp, bool canGoDown, bool mustGoLeft, bool mustGoRight, bool mustGoUp, bool mustGoDown)
         {
-            if (canGoLeft && canGoRight)
+            if (canGoLeft && canGoRight && !mustGoUp && !mustGoDown)
             {
                 yield return '-';
             }
 
-            if (canGoLeft && canGoUp)
+            if (canGoLeft && canGoUp && !mustGoRight && !mustGoDown)
             {
                 yield return 'J';
             }
 
-            if (canGoLeft && canGoDown)
+            if (canGoLeft && canGoDown && !mustGoRight && !mustGoUp)
             {
                 yield return '7';
             }
 
-            if (canGoRight && canGoUp)
+            if (canGoRight && canGoUp && !mustGoLeft && !mustGoDown)
             {
                 yield return 'L';
             }
 
-            if (canGoRight && canGoDown)
+            if (canGoRight && canGoDown && !mustGoLeft && !mustGoUp)
             {
                 yield return 'F';
             }
 
-            if (canGoUp && canGoDown)
+            if (canGoUp && canGoDown && !mustGoLeft && !mustGoRight)
             {
                 yield return '|';
             }
